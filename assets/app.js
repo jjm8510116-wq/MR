@@ -101,7 +101,10 @@ function rollIcon(fill = "#fff", core = "#0B4EA2", paper = "#cfe2fb") {
 }
 
 // 실제 공지 배너(밴드 스크린샷)를 앱 안에서 다시 그린 일러스트
+// 그라디언트 id는 SVG마다 고유해야 한다(같은 문서에 여러 개가 들어가므로)
+let svgSeq = 0;
 function bannerSvg() {
+  const n = (svgSeq += 1);
   return `<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="야간식대 통상임금 소급분 지급 안내 배너">
   <defs>
     <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
@@ -166,7 +169,7 @@ function bannerSvg() {
   </g>
 
   <text x="320" y="336" text-anchor="middle" font-family="'Noto Sans KR','Apple SD Gothic Neo',sans-serif" font-size="15" font-weight="700" fill="#4a6c95">2026. 12. 10. · 미래생활 노동조합</text>
-</svg>`;
+</svg>`.replace(/(bgGrad|bandGrad)/g, (m) => m + n);
 }
 
 function albumArt(kind) {

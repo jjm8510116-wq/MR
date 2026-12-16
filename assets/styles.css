@@ -232,6 +232,7 @@ details.template[open] .t-arrow { transform: rotate(180deg); }
   display: flex; align-items: center; gap: 6px;
 }
 .fab svg { width: 17px; height: 17px; }
+.fab[hidden] { display: none; }
 
 /* ---------- 일정 ---------- */
 .shift-banner {
