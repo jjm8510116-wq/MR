@@ -1,7 +1,7 @@
 # 미래생활 노동조합 (PWA)
 
 잘풀리는집 미래생활 노동조합 조합원용 홈 화면 설치형 웹앱입니다.
-GitHub Pages에서 https://jjm8510116-wq.github.io/mirae-union/ 로 열립니다.
+GitHub Pages에서 https://jjm8510116-wq.github.io/MR/ 로 열립니다.
 
 ## 화면
 - **게시글** — 전체글 + #공지사항 #운영회의 #노사협의회 #회계현황 #감사자료 필터, 검색, 상세 보기, 새 글 작성(이 기기에 저장)
