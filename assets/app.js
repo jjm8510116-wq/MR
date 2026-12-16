@@ -130,7 +130,7 @@ function bannerSvg() {
   <text x="268" y="79" font-family="'Noto Sans KR','Apple SD Gothic Neo',sans-serif" font-size="25" font-weight="800" fill="#10346b">미래생활 노동조합</text>
 
   <!-- 큰 제목 -->
-  <text x="320" y="176" text-anchor="middle" font-family="'Noto Sans KR','Apple SD Gothic Neo',sans-serif" font-size="46" font-weight="900" fill="#0b2a5c" letter-spacing="-1">야간식대 통상임금</text>
+  <text x="320" y="176" text-anchor="middle" font-family="'Noto Sans KR','Apple SD Gothic Neo',sans-serif" font-size="42" font-weight="900" fill="#0b2a5c" letter-spacing="-1.5">야간식대 통상임금</text>
   <g>
     <rect x="86" y="196" width="468" height="62" rx="31" fill="url(#bandGrad)" />
     <rect x="92" y="202" width="456" height="50" rx="25" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="2" />
@@ -138,7 +138,7 @@ function bannerSvg() {
   </g>
 
   <!-- 확성기 -->
-  <g transform="translate(26 196)">
+  <g transform="translate(16 202)">
     <path d="M86 18 44 34v26l42 16z" fill="#e9f2fb" stroke="#5b7ba6" stroke-width="3" stroke-linejoin="round" />
     <ellipse cx="88" cy="46" rx="12" ry="30" fill="#fff" stroke="#5b7ba6" stroke-width="3" />
     <rect x="20" y="36" width="26" height="22" rx="7" fill="#1b4f96" />
@@ -405,7 +405,12 @@ function renderPosts() {
   });
 
   if (posts.length === 0) {
-    postList.innerHTML = `<div class="empty">${q ? `‘${escapeHtml(state.query)}’에 해당하는 글이 없습니다.` : "아직 올라온 글이 없습니다."}</div>`;
+    const emptyMsg = q
+      ? `‘${escapeHtml(state.query)}’에 해당하는 글이 없습니다.`
+      : tag === "전체"
+        ? "아직 올라온 글이 없습니다. 오른쪽 아래 <b>글쓰기</b>로 첫 글을 남겨 보세요."
+        : `#${tag} 분류에는 아직 글이 없습니다. 아래 양식으로 첫 글을 써 보세요.`;
+    postList.innerHTML = `<div class="empty">${emptyMsg}</div>`;
   } else {
     postList.innerHTML = posts
       .map(
@@ -780,7 +785,7 @@ function openDay(dateStr) {
     <div class="event-list" style="margin-bottom:14px">
       ${evs.length
         ? evs.map((ev) => `<div class="event-row">
-            <div class="event-date"><b>${ev.time ? ev.time.slice(0, 2) : "—"}</b><small>${ev.time ? ev.time.slice(3) : "종일"}</small></div>
+            <div class="event-date"><b style="font-size:12px">${ev.time || "종일"}</b></div>
             <div class="event-main"><strong>${escapeHtml(ev.title)}</strong>
             <em><span class="kind-pill ${ev.kind === "personal" ? "kind-personal" : "kind-union"}">${ev.kind === "personal" ? "개인" : "조합"}</span></em></div>
           </div>`).join("")
