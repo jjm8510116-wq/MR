@@ -874,12 +874,9 @@ photoInput.addEventListener("change", async () => {
   for (const file of files) {
     try {
       const data = await shrinkImage(file);
-      state.photos.unshift({
-        id: uid(),
-        title: file.name.replace(/\.[^.]+$/, "").slice(0, 24) || "사진",
-        date: new Date().toISOString(),
-        data,
-      });
+      const base = file.name.replace(/\.[^.]+$/, "");
+      const title = /^[0-9a-f_\- ]{6,}$/i.test(base) || !base ? "내 사진" : base.slice(0, 24);
+      state.photos.unshift({ id: uid(), title, date: new Date().toISOString(), data });
     } catch (err) {
       alert("사진을 읽지 못했습니다: " + file.name);
     }
