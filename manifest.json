@@ -1,0 +1,26 @@
+{
+  "name": "미래생활 노동조합",
+  "short_name": "미래생활 노조",
+  "description": "잘풀리는집 미래생활 노동조합 — 게시글, 일정, 사진첩, 정보를 한 화면에서.",
+  "lang": "ko",
+  "dir": "ltr",
+  "id": "/mirae-union/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "portrait",
+  "theme_color": "#0B4EA2",
+  "background_color": "#F4F7FB",
+  "categories": ["productivity", "social"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "일정 보기", "short_name": "일정", "url": "./#calendar", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "사진첩", "short_name": "사진첩", "url": "./#photos", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ]
+}
