@@ -312,6 +312,12 @@ document.querySelectorAll(".tab").forEach((btn) => {
   btn.addEventListener("click", () => setTab(btn.dataset.panel));
 });
 
+// 주소 뒤 해시가 바뀌면 그 화면으로 — 없는 화면(예: 예전 #calendar)이면 게시글
+window.addEventListener("hashchange", () => {
+  const hash = (location.hash || "").replace("#", "");
+  setTab(panels[hash] ? hash : "posts");
+});
+
 /* ---------------------------------------------------------------- 게시글 */
 const postList = document.getElementById("post-list");
 const templateList = document.getElementById("template-list");
