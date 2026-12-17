@@ -1,5 +1,5 @@
 /* 미래생활 노동조합 PWA — 오프라인 캐시 */
-const CACHE = "mirae-union-v1.0.0";
+const CACHE = "mirae-union-v1.0.1";
 const ASSETS = [
   "./",
   "./index.html",

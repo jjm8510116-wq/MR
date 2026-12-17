@@ -1,7 +1,7 @@
 {
   "name": "미래생활 노동조합",
   "short_name": "미래생활 노조",
-  "description": "잘풀리는집 미래생활 노동조합 — 게시글, 일정, 사진첩, 정보를 한 화면에서.",
+  "description": "잘풀리는집 미래생활 노동조합 — 게시글, 사진첩, 정보를 한 화면에서.",
   "lang": "ko",
   "dir": "ltr",
   "id": "/MR/",
@@ -20,7 +20,7 @@
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "일정 보기", "short_name": "일정", "url": "./#calendar", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
-    { "name": "사진첩", "short_name": "사진첩", "url": "./#photos", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+    { "name": "사진첩", "short_name": "사진첩", "url": "./#photos", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "정보", "short_name": "정보", "url": "./#info", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
   ]
 }

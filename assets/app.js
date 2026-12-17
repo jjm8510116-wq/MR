@@ -4,10 +4,8 @@
 /* ---------------------------------------------------------------- 저장소 */
 const STORE_KEY = {
   posts: "mru.posts.v1",
-  events: "mru.events.v1",
   photos: "mru.photos.v1",
   memos: "mru.memos.v1",
-  removed: "mru.removedEvents.v1",
 };
 
 const memoryFallback = {};
@@ -37,57 +35,10 @@ function write(key, value) {
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 /* ---------------------------------------------------------------- 날짜 도구 */
-const DOW = ["일", "월", "화", "수", "목", "금", "토"];
-
-function atMidnight(d) {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
-}
-function ymd(d) {
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${m}-${day}`;
-}
-function parseYmd(s) {
-  const [y, m, d] = String(s).split("-").map(Number);
-  return new Date(y, (m || 1) - 1, d || 1);
-}
-function dayDiff(a, b) {
-  return Math.round((atMidnight(a) - atMidnight(b)) / 86400000);
-}
-function fmtKoreanDate(d) {
-  return `${d.getMonth() + 1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`;
-}
 function fmtStamp(iso) {
   const d = new Date(iso);
   if (isNaN(d)) return iso;
   return `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}. ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-}
-
-/* ---------------------------------------------------------------- 교대 근무 */
-// 2026-11-29 = 야간 1일차 (사용자 확인). 12일 주기: 주4 · 휴2 · 야4 · 휴2
-const SHIFT_ANCHOR = new Date(2026, 10, 29);
-const SHIFT_ANCHOR_INDEX = 6; // 사이클 안에서 야간 1일차의 위치
-const SHIFT_CYCLE = [
-  "주간", "주간", "주간", "주간",
-  "휴무", "휴무",
-  "야간", "야간", "야간", "야간",
-  "휴무", "휴무",
-];
-
-function shiftFor(date) {
-  const idx = (((SHIFT_ANCHOR_INDEX + dayDiff(date, SHIFT_ANCHOR)) % 12) + 12) % 12;
-  const type = SHIFT_CYCLE[idx];
-  let day;
-  if (type === "주간") day = idx + 1;
-  else if (type === "야간") day = idx - 5;
-  else day = idx < 6 ? idx - 3 : idx - 9;
-  return { type, day, idx };
-}
-function shiftClass(type) {
-  return type === "주간" ? "day" : type === "야간" ? "night" : "off";
-}
-function shiftShort(type) {
-  return type === "주간" ? "주" : type === "야간" ? "야" : "휴";
 }
 
 /* ---------------------------------------------------------------- SVG 그림 */
@@ -309,11 +260,6 @@ const TEMPLATES = [
   },
 ];
 
-const SEED_EVENTS = [
-  { id: "seed-ev-1", date: "2026-12-01", time: "", title: "노조회의", kind: "union" },
-  { id: "seed-ev-2", date: "2026-12-20", time: "17:00", title: "송년회 · 퇴근", kind: "personal" },
-];
-
 const SEED_ALBUMS = [
   { id: "album-1", kind: "party", title: "2026 송년회", sub: "예시 앨범 · 12월" },
   { id: "album-2", kind: "meeting", title: "12월 노조회의", sub: "예시 앨범 · 12월" },
@@ -326,10 +272,7 @@ const state = {
   tab: "posts",
   tag: "전체",
   query: "",
-  calMonth: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
   posts: read(STORE_KEY.posts, []),
-  events: read(STORE_KEY.events, []),
-  removed: read(STORE_KEY.removed, []),
   photos: read(STORE_KEY.photos, []),
   memos: read(STORE_KEY.memos, []),
   deferredPrompt: null,
@@ -338,19 +281,10 @@ const state = {
 function allPosts() {
   return SEED_POSTS.concat(state.posts);
 }
-function allEvents() {
-  return SEED_EVENTS.concat(state.events)
-    .filter((ev) => !state.removed.includes(ev.id))
-    .sort((a, b) => (a.date + (a.time || "99:99")).localeCompare(b.date + (b.time || "99:99")));
-}
-function eventsOn(dateStr) {
-  return allEvents().filter((ev) => ev.date === dateStr);
-}
 
 /* ---------------------------------------------------------------- 화면 전환 */
 const panels = {
   posts: document.getElementById("panel-posts"),
-  calendar: document.getElementById("panel-calendar"),
   photos: document.getElementById("panel-photos"),
   info: document.getElementById("panel-info"),
 };
@@ -366,7 +300,6 @@ function setTab(name) {
     btn.setAttribute("aria-selected", String(btn.dataset.panel === name));
   });
   fab.hidden = name !== "posts";
-  if (name === "calendar") renderCalendar();
   window.scrollTo(0, 0);
   try {
     history.replaceState(null, "", "#" + name);
@@ -605,210 +538,6 @@ function openCompose(prefill) {
 
 fab.addEventListener("click", () => openCompose(null));
 
-/* ---------------------------------------------------------------- 일정 */
-const banner = document.getElementById("shift-banner");
-const sbDate = document.getElementById("sb-date");
-const sbType = document.getElementById("sb-type");
-const sbDay = document.getElementById("sb-day");
-const sbNote = document.getElementById("sb-note");
-const sbProgress = document.getElementById("sb-progress");
-const calTitle = document.getElementById("cal-title");
-const calGrid = document.getElementById("cal-grid");
-
-function renderShiftBanner() {
-  const today = new Date();
-  const s = shiftFor(today);
-  banner.classList.remove("day", "night", "off");
-  banner.classList.add("shift-banner");
-  if (s.type === "야간") banner.classList.add("night");
-  if (s.type === "휴무") banner.classList.add("off");
-
-  sbDate.textContent = `오늘 ${fmtKoreanDate(today)}`;
-  sbType.textContent = s.type;
-  sbDay.textContent = s.type === "휴무" ? `휴무 ${s.day}일 차` : `${s.type} ${s.day}일 차`;
-
-  // 다음 근무 형태로 바뀌는 날
-  let next = null;
-  for (let i = 1; i <= 12; i += 1) {
-    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
-    const ns = shiftFor(d);
-    if (ns.type !== s.type) {
-      next = { date: d, type: ns.type, day: ns.day };
-      break;
-    }
-  }
-  const wake = s.type === "주간" ? "기상 06:30" : s.type === "야간" ? "기상 18:30" : "휴무일";
-  sbNote.innerHTML = next
-    ? `${wake} · ${next.date.getMonth() + 1}/${next.date.getDate()}(${DOW[next.date.getDay()]})부터 ${next.type} ${next.day}일 차`
-    : wake;
-
-  const total = s.type === "휴무" ? 2 : 4;
-  sbProgress.innerHTML = Array.from({ length: total }, (_, i) => `<span class="${i < s.day ? "on" : ""}"></span>`).join("");
-}
-
-function renderCalendar() {
-  const month = state.calMonth;
-  const first = new Date(month.getFullYear(), month.getMonth(), 1);
-  const startDow = first.getDay();
-  const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
-  const todayStr = ymd(new Date());
-
-  calTitle.textContent = `${month.getFullYear()}년 ${month.getMonth() + 1}월`;
-
-  let html = DOW.map((d, i) => `<div class="cal-dow ${i === 0 ? "sun" : i === 6 ? "sat" : ""}">${d}</div>`).join("");
-  for (let i = 0; i < startDow; i += 1) html += '<div class="cal-cell blank"></div>';
-
-  for (let d = 1; d <= daysInMonth; d += 1) {
-    const date = new Date(month.getFullYear(), month.getMonth(), d);
-    const s = shiftFor(date);
-    const key = ymd(date);
-    const evs = eventsOn(key);
-    const dots = evs.length
-      ? `<span class="dots">${evs.slice(0, 3).map((e) => `<i class="${e.kind === "personal" ? "personal" : ""}"></i>`).join("")}</span>`
-      : "";
-    html += `<button type="button" class="cal-cell ${shiftClass(s.type)} ${key === todayStr ? "is-today" : ""}"
-      data-day="${key}" aria-label="${date.getMonth() + 1}월 ${d}일 ${s.type}${evs.length ? `, 일정 ${evs.length}건` : ""}">
-      <span class="d">${d}</span>
-      <span class="s">${shiftShort(s.type)}</span>
-      ${dots}
-    </button>`;
-  }
-  const cells = startDow + daysInMonth;
-  const tail = (7 - (cells % 7)) % 7;
-  for (let i = 0; i < tail; i += 1) html += '<div class="cal-cell blank"></div>';
-
-  calGrid.innerHTML = html;
-}
-
-calGrid.addEventListener("click", (e) => {
-  const cell = e.target.closest("[data-day]");
-  if (cell) openDay(cell.dataset.day);
-});
-
-document.getElementById("cal-prev").addEventListener("click", () => {
-  state.calMonth = new Date(state.calMonth.getFullYear(), state.calMonth.getMonth() - 1, 1);
-  renderCalendar();
-});
-document.getElementById("cal-next").addEventListener("click", () => {
-  state.calMonth = new Date(state.calMonth.getFullYear(), state.calMonth.getMonth() + 1, 1);
-  renderCalendar();
-});
-document.getElementById("cal-today").addEventListener("click", () => {
-  const now = new Date();
-  state.calMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-  renderCalendar();
-});
-
-const eventList = document.getElementById("event-list");
-const eventCount = document.getElementById("event-count");
-
-function renderEvents() {
-  const evs = allEvents();
-  const todayStr = ymd(new Date());
-  eventCount.textContent = `${evs.length}건`;
-  if (!evs.length) {
-    eventList.innerHTML = '<div class="empty">등록된 일정이 없습니다. 아래에서 추가해 보세요.</div>';
-    return;
-  }
-  eventList.innerHTML = evs
-    .map((ev) => {
-      const d = parseYmd(ev.date);
-      const past = ev.date < todayStr;
-      return `<div class="event-row" style="${past ? "opacity:.55" : ""}">
-        <div class="event-date"><b>${d.getDate()}</b><small>${d.getMonth() + 1}월 ${DOW[d.getDay()]}</small></div>
-        <div class="event-main">
-          <strong>${escapeHtml(ev.title)}</strong>
-          <em>${ev.time ? ev.time + " · " : ""}<span class="kind-pill ${ev.kind === "personal" ? "kind-personal" : "kind-union"}">${ev.kind === "personal" ? "개인" : "조합"}</span></em>
-        </div>
-        <button type="button" class="row-del" data-del-ev="${ev.id}" aria-label="일정 삭제">✕</button>
-      </div>`;
-    })
-    .join("");
-}
-
-eventList.addEventListener("click", (e) => {
-  const btn = e.target.closest("[data-del-ev]");
-  if (!btn) return;
-  const id = btn.dataset.delEv;
-  state.events = state.events.filter((ev) => ev.id !== id);
-  write(STORE_KEY.events, state.events);
-  if (SEED_EVENTS.some((ev) => ev.id === id) && !state.removed.includes(id)) {
-    state.removed.push(id);
-    write(STORE_KEY.removed, state.removed);
-  }
-  renderEvents();
-  renderCalendar();
-});
-
-function addEvent(dateStr, title, time, kind) {
-  state.events.push({ id: uid(), date: dateStr, time: time || "", title, kind: kind || "union" });
-  write(STORE_KEY.events, state.events);
-  renderEvents();
-  renderCalendar();
-}
-
-document.getElementById("ev-add").addEventListener("click", () => {
-  const titleEl = document.getElementById("ev-title");
-  const dateEl = document.getElementById("ev-date");
-  const timeEl = document.getElementById("ev-time");
-  const kindEl = document.getElementById("ev-kind");
-  const title = titleEl.value.trim();
-  const date = dateEl.value || ymd(new Date());
-  if (!title) {
-    titleEl.focus();
-    return;
-  }
-  addEvent(date, title, timeEl.value, kindEl.value);
-  titleEl.value = "";
-  timeEl.value = "";
-  const d = parseYmd(date);
-  state.calMonth = new Date(d.getFullYear(), d.getMonth(), 1);
-  renderCalendar();
-});
-
-function openDay(dateStr) {
-  const d = parseYmd(dateStr);
-  const s = shiftFor(d);
-  const evs = eventsOn(dateStr);
-  mountSheet(`
-    <div class="sheet-grip"></div>
-    <div class="sheet-head">
-      <h3>${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${DOW[d.getDay()]})</h3>
-      <button type="button" class="sheet-close" data-close aria-label="닫기">✕</button>
-    </div>
-    <div class="shift-banner ${s.type === "야간" ? "night" : s.type === "휴무" ? "off" : ""}" style="margin-bottom:14px">
-      <div class="sb-date">근무</div>
-      <div class="sb-main"><span class="sb-type">${s.type}</span><span class="sb-day">${s.type === "휴무" ? `휴무 ${s.day}일 차` : `${s.type} ${s.day}일 차`}</span></div>
-      <div class="sb-note">${s.type === "주간" ? "기상 06:30" : s.type === "야간" ? "기상 18:30" : "오늘은 휴무입니다"}</div>
-    </div>
-    <div class="section-head" style="margin-bottom:8px"><h2>일정</h2><span class="count">${evs.length}건</span></div>
-    <div class="event-list" style="margin-bottom:14px">
-      ${evs.length
-        ? evs.map((ev) => `<div class="event-row">
-            <div class="event-date"><b style="font-size:12px">${ev.time || "종일"}</b></div>
-            <div class="event-main"><strong>${escapeHtml(ev.title)}</strong>
-            <em><span class="kind-pill ${ev.kind === "personal" ? "kind-personal" : "kind-union"}">${ev.kind === "personal" ? "개인" : "조합"}</span></em></div>
-          </div>`).join("")
-        : '<div class="empty" style="padding:16px">이 날은 일정이 없습니다.</div>'}
-    </div>
-    <div class="field"><label for="day-title">이 날 일정 추가</label><input type="text" id="day-title" placeholder="예) 노조회의" /></div>
-    <div class="btn-row" style="margin-bottom:10px">
-      <div class="field" style="flex:1;margin:0"><label class="sr-only" for="day-time">시간</label><input type="time" id="day-time" /></div>
-      <div class="field" style="flex:1;margin:0"><label class="sr-only" for="day-kind">구분</label>
-        <select id="day-kind"><option value="union">조합</option><option value="personal">개인</option></select></div>
-    </div>
-    <button type="button" class="btn-primary" id="day-add">추가</button>
-  `);
-  const overlay = overlayRoot.querySelector("[data-overlay]");
-  overlay.querySelector("#day-add").addEventListener("click", () => {
-    const title = overlay.querySelector("#day-title").value.trim();
-    if (!title) return;
-    addEvent(dateStr, title, overlay.querySelector("#day-time").value, overlay.querySelector("#day-kind").value);
-    closeOverlay();
-    openDay(dateStr);
-  });
-}
-
 /* ---------------------------------------------------------------- 사진첩 */
 const photoGrid = document.getElementById("photo-grid");
 const photoCount = document.getElementById("photo-count");
@@ -978,26 +707,14 @@ updateOnline();
 /* ---------------------------------------------------------------- 시작 */
 function boot() {
   renderPosts();
-  renderShiftBanner();
-  renderCalendar();
-  renderEvents();
   renderPhotos();
   renderMemos();
 
-  // 기본 일정 입력 날짜 = 오늘
-  document.getElementById("ev-date").value = ymd(new Date());
-
+  // 해시로 들어와도(#posts·#photos·#info) 없는 화면이면 게시글로 폴백
   const hash = (location.hash || "").replace("#", "");
   setTab(panels[hash] ? hash : "posts");
 
   if (window.matchMedia("(display-mode: standalone)").matches) setInstallVisible(false);
-
-  // 하루가 바뀌어도 배너가 맞도록 1분마다 확인
-  setInterval(() => {
-    const before = sbDate.textContent;
-    renderShiftBanner();
-    if (before !== sbDate.textContent) renderCalendar();
-  }, 60000);
 }
 
 if (document.readyState === "loading") {
